@@ -5,7 +5,27 @@ Regenerate: `python3 tools/gen-cloudflare-refs.py --fetch`
 
 Paths are relative to `https://api.cloudflare.com/client/v4`, with
 `/accounts/{account_id}` or `/zones/{zone_id}` omitted for brevity —
-prefix them back on. Auth is `Authorization: Bearer $CLOUDFLARE_API_TOKEN`.
+prefix them back on. Auth is `Authorization: Bearer $CLOUDFLARE_API_TOKEN`,
+a setup token: a site that already runs from its repo needs none (SKILL.md).
+
+**How a site's Worker is deployed:** Workers Builds runs the repo's deploy
+command on a push (`dev` → staging, `main` → production). You do not upload
+a Worker yourself (`PUT /workers/scripts/{script_name}`, `/content`,
+`/versions`): code uploaded from anywhere but the repo is live code git does
+not have, and the next build replaces it without a word.
+
+What you use here, at setup or in a one-off fix: list Workers and check a
+name is free before you create one; read `deployments` and `versions` to see
+what is live; roll back (`POST /workers/scripts/{script_name}/deployments`
+naming an earlier version, the same as the dashboard's Deployments ›
+Rollback); secrets; custom domains.
+
+**Secrets:** `wrangler secret put <NAME> [--env staging]` or
+`PUT /workers/scripts/{script_name}/secrets`. A secret change makes a new
+version from the Worker's latest uploaded code. Added in the dashboard, it
+has put a site's old code live again: right after one, re-run the latest
+build (Deployments › View build › Retry). After any secret change, check the
+live version is the last build's.
 
 45 endpoints.
 

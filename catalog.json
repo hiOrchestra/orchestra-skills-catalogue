@@ -52,7 +52,7 @@
     {
       "slug": "blog-on-cloudflare",
       "name": "Blog on Cloudflare",
-      "description": "Run a public blog on Cloudflare Workers + D1 — write, preview, schedule and publish posts, manage comments and reactions, report readership. Built on the cloudflare skill.",
+      "description": "A blog or publication on Cloudflare: the content model, publishing states, a content API, comments, reactions, images and feeds when building it; publishing, scheduling, stopping and correcting pieces through the site's own API when running it, with the owner's approval rule asked once and followed. Built on the cloudflare skill.",
       "category": "content",
       "tags": [
         "blog",
@@ -61,17 +61,19 @@
         "comments"
       ],
       "path": "skills/blog-on-cloudflare/SKILL.md",
-      "version": "0.3.2",
+      "version": "0.4.0",
       "requires": {
-        "env": [
-          "CLOUDFLARE_API_TOKEN",
-          "CLOUDFLARE_ACCOUNT_ID"
-        ],
+        "env": [],
         "skills": [
           "cloudflare"
         ]
       },
       "changelog": [
+        {
+          "version": "0.4.0",
+          "date": "2026-12-21",
+          "summary": "Content goes only through the site's own API, never straight into the database, and needs no Cloudflare key (the skill no longer asks for one). Two publishing states, draft and published, with a future date as the schedule and preview links for what is not public yet; the review state is gone. Whether each piece needs the owner's yes is the owner's choice, asked once and recorded, never assumed either way. Adds what a good content API has, publishing a piece step by step, and stopping or correcting one."
+        },
         {
           "version": "0.3.2",
           "date": "2026-09-16",
@@ -97,35 +99,7 @@
           "date": "2026-08-27",
           "summary": "First release. Write, preview, schedule and publish posts, moderate comments and reactions, and report readership."
         }
-      ],
-      "secrets": {
-        "CLOUDFLARE_API_TOKEN": {
-          "kind": "secret",
-          "hosts": [
-            "api.cloudflare.com"
-          ],
-          "label": {
-            "en": "Cloudflare API token",
-            "es": "Token de API de Cloudflare"
-          },
-          "where": {
-            "en": "Cloudflare dashboard → My Profile → API Tokens → Create Token (Edit zone DNS + Workers/D1/R2 as needed).",
-            "es": "Panel de Cloudflare → My Profile → API Tokens → Create Token (Edit zone DNS + Workers/D1/R2 según haga falta)."
-          }
-        },
-        "CLOUDFLARE_ACCOUNT_ID": {
-          "kind": "env",
-          "label": {
-            "en": "Cloudflare account id",
-            "es": "ID de cuenta de Cloudflare"
-          },
-          "where": {
-            "en": "Cloudflare dashboard → any zone → Overview → API section, right column.",
-            "es": "Panel de Cloudflare → cualquier zona → Overview → sección API, columna derecha."
-          },
-          "why": "An identifier, not a credential; it goes into URL paths and is safe to see."
-        }
-      }
+      ]
     },
     {
       "slug": "brief-before-build",
@@ -264,7 +238,7 @@
     {
       "slug": "cloudflare",
       "name": "Cloudflare",
-      "description": "Build, deploy and operate real software on Cloudflare — Workers, D1, R2, KV, DNS and domains, Pages, Turnstile and Queues, through the REST API. The capability every Cloudflare-built site or app depends on.",
+      "description": "Websites and apps on Cloudflare (Workers, D1, R2, KV, DNS and domains, Turnstile, Queues), run from a git repository: dev builds staging, main builds production through Workers Builds, schema changes are migrations, content changes only through the site's own API. Sets a site up with a token used for setup only, and tells an agent that looks after a running site, with only the site's API key, what is its to do.",
       "category": "infrastructure",
       "tags": [
         "cloudflare",
@@ -274,14 +248,12 @@
         "dns"
       ],
       "path": "skills/cloudflare/SKILL.md",
-      "version": "0.4.2",
+      "version": "0.5.0",
       "requires": {
-        "env": [
-          "CLOUDFLARE_API_TOKEN",
-          "CLOUDFLARE_ACCOUNT_ID"
-        ]
+        "env": []
       },
       "files": [
+        "references/content-api.md",
         "references/d1.md",
         "references/dns.md",
         "references/kv.md",
@@ -295,6 +267,11 @@
         "scripts/verify-site.py"
       ],
       "changelog": [
+        {
+          "version": "0.5.0",
+          "date": "2026-12-21",
+          "summary": "A new model, after it failed on a client's site: the agent no longer owns the site. Code lives in a git repository, dev builds staging and main builds production through Workers Builds, schema changes are migrations, rollback is Cloudflare's version history; nobody uploads a Worker by hand, so the multipart upload and the deploy.json project folder are gone. Content goes only through the site's own API (new reference: content-api.md), never straight into D1 or R2. The Cloudflare token is for setup only and is optional: an agent that looks after a running site holds only the site's key, and the Skills page no longer shows the token as missing. Adds how to tell the two jobs apart, what goes to the repo's owners, the secrets trap of the dashboard, and what to do with an old copy of a site's code."
+        },
         {
           "version": "0.4.2",
           "date": "2026-09-16",
@@ -374,20 +351,23 @@
       "secrets": {
         "CLOUDFLARE_API_TOKEN": {
           "kind": "secret",
+          "optional": true,
           "hosts": [
             "api.cloudflare.com"
           ],
           "label": {
-            "en": "Cloudflare API token",
-            "es": "Token de API de Cloudflare"
+            "en": "Cloudflare API token (setup only)",
+            "es": "Token de API de Cloudflare (solo para montar el sitio)"
           },
           "where": {
-            "en": "Cloudflare dashboard → My Profile → API Tokens → Create Token (Edit zone DNS + Workers/D1/R2 as needed).",
-            "es": "Panel de Cloudflare → My Profile → API Tokens → Create Token (Edit zone DNS + Workers/D1/R2 según haga falta)."
-          }
+            "en": "Cloudflare dashboard → My Profile → API Tokens → Create custom token, limited to the one account and zone (Workers Scripts, D1, Workers R2 Storage, Workers Routes: Edit). Revoke it once the site deploys from its repository.",
+            "es": "Panel de Cloudflare → My Profile → API Tokens → Create custom token, limitado a la cuenta y la zona del sitio (Workers Scripts, D1, Workers R2 Storage, Workers Routes: Edit). Revócalo cuando el sitio ya se despliegue desde su repositorio."
+          },
+          "why": "Only to set a site up (create the Worker, D1, R2, the domain) or for a one-off fix. A site that deploys from its repo and takes content through its own API needs no Cloudflare token, so the skill works without it."
         },
         "CLOUDFLARE_ACCOUNT_ID": {
           "kind": "env",
+          "optional": true,
           "label": {
             "en": "Cloudflare account id",
             "es": "ID de cuenta de Cloudflare"
@@ -396,7 +376,7 @@
             "en": "Cloudflare dashboard → any zone → Overview → API section, right column.",
             "es": "Panel de Cloudflare → cualquier zona → Overview → sección API, columna derecha."
           },
-          "why": "An identifier, not a credential; it goes into URL paths and is safe to see."
+          "why": "An identifier, not a credential; it goes into URL paths and is safe to see. Needed only with the setup token."
         }
       }
     },
