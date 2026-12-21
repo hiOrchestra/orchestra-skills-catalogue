@@ -158,7 +158,7 @@ def us_dates(text):
 
 
 def duplicated_title(title):
-    """`Civis et Homo · Civis et Homo` — a template joining two fields that
+    """`Acme Journal · Acme Journal` — a template joining two fields that
     hold the same value."""
     parts = [p.strip() for p in re.split(r"[·|—–\-]", title or "") if p.strip()]
     seen, dupes = set(), []
