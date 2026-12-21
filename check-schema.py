@@ -201,6 +201,8 @@ def secrets_contract(meta):
                 entry[k] = {lk: unquote(lv) for lk, lv in loc.items() if lk != "__list__"}
         if "why" in c:
             entry["why"] = unquote(c["why"])
+        if "optional" in c:
+            entry["optional"] = unquote(c["optional"]) == "true"
         out[name] = entry
     return out
 
@@ -267,14 +269,28 @@ for skill_dir in sorted(SKILLS.glob("*/")):
         # key, the kind (secret → sentinel + egress proxy; env → plain), the
         # hosts a secret may reach, and the person's words. `USR_` marked the
         # retired config.env path (2026-09-16) and is refused.
+        #
+        # A key the skill can work WITHOUT (a token needed only to set
+        # something up) is declared in secrets with `optional: true` and left
+        # out of requires.env: the gateway gates eligibility on requires.env,
+        # and the Skills page shows every key there as missing until it is set
+        # — which invites someone to add back a key that was removed on
+        # purpose. The contract still tells the store how to seal it (kind,
+        # hosts) on the day it is needed. `why:` says when that day is.
         contract = secrets_contract(meta)
         for name in env_true:
+            if name not in contract:
+                failures.append(f"{label}: `{name}` has no metadata.orchestra.secrets entry (kind, hosts, label, where)")
+        for name, c in contract.items():
             if name.startswith("USR_"):
                 failures.append(f"{label}: `{name}` carries the retired USR_ prefix — keys are bare names in the secret store")
-            c = contract.get(name)
-            if c is None:
-                failures.append(f"{label}: `{name}` has no metadata.orchestra.secrets entry (kind, hosts, label, where)")
-                continue
+            optional = c.get("optional") is True
+            if name in env_true and optional:
+                failures.append(f"{label}: secrets.{name} is `optional: true` but listed in requires.env — the gateway would still refuse the skill without it. Choose one")
+            if name not in env_true and not optional:
+                failures.append(f"{label}: secrets.{name} is declared but `{name}` is not in requires.env — list it there, or mark it `optional: true` with a `why:` saying when it is needed")
+            if optional and not c.get("why"):
+                failures.append(f"{label}: secrets.{name} is optional with no `why:` — say when the skill needs it")
             kind = c.get("kind")
             if kind not in ("secret", "env"):
                 failures.append(f"{label}: secrets.{name}.kind must be secret or env (got {kind!r})")
@@ -289,9 +305,6 @@ for skill_dir in sorted(SKILLS.glob("*/")):
                 loc = c.get(k) or {}
                 if set(loc.keys()) != LOCALES:
                     failures.append(f"{label}: secrets.{name}.{k} must have exactly {sorted(LOCALES)}")
-        for name in contract:
-            if name not in env_true:
-                failures.append(f"{label}: secrets.{name} is declared but `{name}` is not in requires.env")
         mirror = entry.get("secrets") or {}
         if mirror != contract:
             failures.append(f"{label}: catalog.json secrets != SKILL.md metadata.orchestra.secrets")
@@ -375,4 +388,5 @@ print("  ✓ descriptions carry enough to decide on")
 print("  ✓ support files addressed as {baseDir}/… and present on disk")
 print("  ✓ catalog.json requires (env, skills, integrations) match each SKILL.md")
 print("  ✓ every key has its secrets contract (kind, hosts, words) and the index copies it")
+print("  ✓ a key outside requires.env is optional: true, with a why")
 print("\nAll skill-schema checks passed.")
