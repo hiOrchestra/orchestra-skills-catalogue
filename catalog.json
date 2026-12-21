@@ -990,7 +990,7 @@
     {
       "slug": "site-operations",
       "name": "Site Operations",
-      "description": "Run a live site or web app like an operator: back up before every change, preview before public, verify from the outside after every deploy, and report in three states (uploaded, active, public) so \"fixed\" is never said early. Every rule was paid for by a real incident.",
+      "description": "Run a live site or web app like an operator: it runs from its repo (dev to staging, main to production, nobody deploys by hand), content changes only through the site's own API, every change is verified from the outside, and reports name the real state (saved, built, public and verified) so \"fixed\" is never said early. Says what is the operating agent's and what goes to the repo's owners.",
       "category": "methodology",
       "tags": [
         "operations",
@@ -1001,11 +1001,16 @@
         "frontend"
       ],
       "path": "skills/site-operations/SKILL.md",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "requires": {
         "env": []
       },
       "changelog": [
+        {
+          "version": "0.2.0",
+          "date": "2026-12-21",
+          "summary": "Aligned with cloudflare 0.5.0: the site runs from its repository through automatic builds and nobody deploys by hand. The operating agent holds only the site's API key and changes content through it; code, secrets, deploys, rollbacks and database restores go to the repo's owners. No hand-made backups saved to Files (the API's revisions and the platform's history cover it), no review state, and per-piece approval only when the owner chose it and it is recorded. The three states are now saved, built or due, and public and verified."
+        },
         {
           "version": "0.1.0",
           "date": "2026-09-15",
